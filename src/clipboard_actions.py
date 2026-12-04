@@ -10,15 +10,20 @@ from src.layout import convert
 
 _kb = keyboard.Controller()
 
-_POLL_INTERVAL = 0.01   # как часто проверять буфер, в секундах
-_COPY_TIMEOUT = 0.5     # сколько ждать копирования, если ничего не выделено
-_PASTE_PAUSE = 0.1      # пауза после вставки, чтобы приложение успело прочитать буфер
+_POLL_INTERVAL = 0.01  # как часто проверять буфер, в секундах
+_COPY_TIMEOUT = 1.5  # большой текст может копироваться дольше полсекунды
+_PASTE_BASE_PAUSE = 0.1  # минимальная пауза после Ctrl+V
 
 
 def _send_ctrl(key: str):
     with _kb.pressed(keyboard.Key.ctrl):
         _kb.press(key)
         _kb.release(key)
+
+
+def _paste_pause(text_length: int) -> float:
+    """Добавляет по 0,1 секунды на каждые 10 000 символов, чтобы приложение успело вставить текст."""
+    return _PASTE_BASE_PAUSE + text_length / 100_000
 
 
 def _wait_for_clipboard_change(marker: str, timeout: float):
@@ -36,16 +41,17 @@ def convert_selection():
     wait_for_modifiers_released()
 
     old_clipboard = pyperclip.paste()
-    marker = uuid.uuid4().hex          # уникальная метка, которую не спутать с текстом
+    marker = uuid.uuid4().hex
     pyperclip.copy(marker)
 
     _send_ctrl("c")
     text = _wait_for_clipboard_change(marker, _COPY_TIMEOUT)
 
     if text:
-        pyperclip.copy(convert(text))
+        converted = convert(text)
+        pyperclip.copy(converted)
         _send_ctrl("v")
-        time.sleep(_PASTE_PAUSE)
+        time.sleep(_paste_pause(len(converted)))
 
     pyperclip.copy(old_clipboard)
 
