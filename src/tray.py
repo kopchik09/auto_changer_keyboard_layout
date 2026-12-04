@@ -17,7 +17,7 @@ def _quit(icon, item):
     icon.stop()
 
 
-def create_tray_icon() -> pystray.Icon:
+def create_tray_icon():
     return pystray.Icon(
         "layout_fixer",
         _make_icon_image(),
