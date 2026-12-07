@@ -4,21 +4,31 @@ import uuid
 
 import pyperclip
 from pynput import keyboard
+from pynput.keyboard import Key, KeyCode
 
 from src.hotkeys import wait_for_modifiers_released
 from src.layout import convert
 
 _kb = keyboard.Controller()
 
+_VK_C = 0x43  # виртуальный код клавиши C, не зависит от раскладки
+_VK_V = 0x56  # виртуальный код клавиши V
+
 _POLL_INTERVAL = 0.01  # как часто проверять буфер, в секундах
 _COPY_TIMEOUT = 1.5  # большой текст может копироваться дольше полсекунды
 _PASTE_BASE_PAUSE = 0.1  # минимальная пауза после Ctrl+V
+_KEY_DELAY = 0.02  # пауза между нажатиями, чтобы приложение их увидело
 
 
-def _send_ctrl(key: str):
-    with _kb.pressed(keyboard.Key.ctrl):
-        _kb.press(key)
-        _kb.release(key)
+def _send_ctrl_shortcut(vk: int):
+    """Отправляет Ctrl+<клавиша> по виртуальному коду, а не по символу."""
+    key = KeyCode.from_vk(vk)
+    _kb.press(Key.ctrl)
+    time.sleep(_KEY_DELAY)
+    _kb.press(key)
+    _kb.release(key)
+    time.sleep(_KEY_DELAY)
+    _kb.release(Key.ctrl)
 
 
 def _paste_pause(text_length: int) -> float:
@@ -44,13 +54,13 @@ def convert_selection():
     marker = uuid.uuid4().hex
     pyperclip.copy(marker)
 
-    _send_ctrl("c")
+    _send_ctrl_shortcut(_VK_C)
     text = _wait_for_clipboard_change(marker, _COPY_TIMEOUT)
 
     if text:
         converted = convert(text)
         pyperclip.copy(converted)
-        _send_ctrl("v")
+        _send_ctrl_shortcut(_VK_V)
         time.sleep(_paste_pause(len(converted)))
 
     pyperclip.copy(old_clipboard)
