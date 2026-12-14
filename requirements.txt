@@ -1,0 +1,6 @@
+pynput
+pyperclip
+pystray
+Pillow
+pytest
+pyinstaller
